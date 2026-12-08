@@ -51,4 +51,44 @@ export async function routes(app: FastifyInstance) {
             return { veiculo };
         },
     );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/modelo",
+        async () => {
+            const modelos = await db.modelo.findMany();
+
+            return { modelos };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/modelo",
+        {
+            schema: {
+                body: z.object({
+                    id_marca: z.string(),
+                    nome: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o nome")
+                        .max(60),
+                    categoria: z.enum([
+                        "hatch",
+                        "sedan",
+                        "suv",
+                        "picape",
+                    ]),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const modelo = await db.modelo.create({
+                data: body,
+            });
+
+            return { modelo };
+        },
+    );
 }
