@@ -843,4 +843,181 @@ export async function routes(app: FastifyInstance) {
             return reply.status(204).send();
         },
     );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/venda",
+        {
+            schema: {
+                tags: ["Venda"],
+                summary: "Lista as vendas",
+            },
+        },
+        async () => {
+            const vendas = await db.venda.findMany();
+
+            return { vendas };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/venda/:id",
+        {
+            schema: {
+                tags: ["Venda"],
+                summary: "Busca uma venda pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const venda = await db.venda.findUnique({
+                where: { id },
+            });
+
+            if (!venda) {
+                return reply.status(404).send({
+                    mensagem: "Venda nao encontrada",
+                });
+            }
+
+            return { venda };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/venda",
+        {
+            schema: {
+                tags: ["Venda"],
+                summary: "Registra uma venda",
+                body: z.object({
+                    id_veiculo: z
+                        .string()
+                        .length(24, "Id invalido"),
+                    id_cliente: z
+                        .string()
+                        .length(24, "Id invalido"),
+                    id_vendedor: z
+                        .string()
+                        .length(24, "Id invalido"),
+                    data_venda: z.coerce.date(),
+                    valor_venda: z.number().positive(),
+                    forma_pagamento: z.enum([
+                        "a_vista",
+                        "financiado",
+                        "consorcio",
+                    ]),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const venda = await db.venda.create({
+                data: body,
+            });
+
+            await db.veiculo.update({
+                where: { id: body.id_veiculo },
+                data: { status: "vendido" },
+            });
+
+            return { venda };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/venda/:id",
+        {
+            schema: {
+                tags: ["Venda"],
+                summary: "Atualiza uma venda",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        id_cliente: z
+                            .string()
+                            .length(24, "Id invalido"),
+                        id_vendedor: z
+                            .string()
+                            .length(24, "Id invalido"),
+                        data_venda: z.coerce.date(),
+                        valor_venda: z.number().positive(),
+                        forma_pagamento: z.enum([
+                            "a_vista",
+                            "financiado",
+                            "consorcio",
+                        ]),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.venda.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Venda nao encontrada",
+                });
+            }
+
+            const venda = await db.venda.update({
+                where: { id },
+                data: body,
+            });
+
+            return { venda };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/venda/:id",
+        {
+            schema: {
+                tags: ["Venda"],
+                summary: "Remove uma venda",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.venda.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Venda nao encontrada",
+                });
+            }
+
+            await db.venda.delete({ where: { id } });
+
+            await db.veiculo.update({
+                where: { id: existe.id_veiculo },
+                data: { status: "disponivel" },
+            });
+
+            return reply.status(204).send();
+        },
+    );
 }
