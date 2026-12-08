@@ -342,6 +342,36 @@ export async function routes(app: FastifyInstance) {
         },
     );
 
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/veiculo/:id",
+        {
+            schema: {
+                tags: ["Veiculo"],
+                summary: "Busca um veiculo pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const veiculo = await db.veiculo.findUnique({
+                where: { id },
+            });
+
+            if (!veiculo) {
+                return reply.status(404).send({
+                    mensagem: "Veiculo nao encontrado",
+                });
+            }
+
+            return { veiculo };
+        },
+    );
+
     app.withTypeProvider<ZodTypeProvider>().post(
         "/veiculo",
         {
@@ -380,6 +410,101 @@ export async function routes(app: FastifyInstance) {
             });
 
             return { veiculo };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/veiculo/:id",
+        {
+            schema: {
+                tags: ["Veiculo"],
+                summary: "Atualiza um veiculo",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        id_modelo: z.string(),
+                        chassi: z
+                            .string()
+                            .length(
+                                17,
+                                "O chassi deve ter 17 caracteres",
+                            ),
+                        ano_fabricacao: z
+                            .number()
+                            .int()
+                            .min(1990)
+                            .max(2100),
+                        cor: z.string().min(1).max(30),
+                        tipo: z.enum(["novo", "seminovo"]),
+                        quilometragem: z
+                            .number()
+                            .int()
+                            .min(0),
+                        preco: z.number().positive(),
+                        status: z.enum([
+                            "disponivel",
+                            "vendido",
+                        ]),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.veiculo.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Veiculo nao encontrado",
+                });
+            }
+
+            const veiculo = await db.veiculo.update({
+                where: { id },
+                data: body,
+            });
+
+            return { veiculo };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/veiculo/:id",
+        {
+            schema: {
+                tags: ["Veiculo"],
+                summary: "Remove um veiculo",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.veiculo.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Veiculo nao encontrado",
+                });
+            }
+
+            await db.veiculo.delete({ where: { id } });
+
+            return reply.status(204).send();
         },
     );
 }
