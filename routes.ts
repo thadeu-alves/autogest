@@ -1020,4 +1020,164 @@ export async function routes(app: FastifyInstance) {
             return reply.status(204).send();
         },
     );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/historico-preco",
+        {
+            schema: {
+                tags: ["HistoricoPreco"],
+                summary: "Lista os historicos de preco",
+            },
+        },
+        async () => {
+            const historicos =
+                await db.historicoPreco.findMany();
+
+            return { historicos };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/historico-preco/:id",
+        {
+            schema: {
+                tags: ["HistoricoPreco"],
+                summary:
+                    "Busca um historico de preco pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const historico =
+                await db.historicoPreco.findUnique({
+                    where: { id },
+                });
+
+            if (!historico) {
+                return reply.status(404).send({
+                    mensagem:
+                        "Historico de preco nao encontrado",
+                });
+            }
+
+            return { historico };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/historico-preco",
+        {
+            schema: {
+                tags: ["HistoricoPreco"],
+                summary: "Registra um historico de preco",
+                body: z.object({
+                    id_veiculo: z
+                        .string()
+                        .length(24, "Id invalido"),
+                    preco_anterior: z.number().positive(),
+                    preco_novo: z.number().positive(),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const historico =
+                await db.historicoPreco.create({
+                    data: body,
+                });
+
+            return { historico };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/historico-preco/:id",
+        {
+            schema: {
+                tags: ["HistoricoPreco"],
+                summary: "Atualiza um historico de preco",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        preco_anterior: z
+                            .number()
+                            .positive(),
+                        preco_novo: z.number().positive(),
+                        data_alteracao: z.coerce.date(),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe =
+                await db.historicoPreco.findUnique({
+                    where: { id },
+                });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem:
+                        "Historico de preco nao encontrado",
+                });
+            }
+
+            const historico =
+                await db.historicoPreco.update({
+                    where: { id },
+                    data: body,
+                });
+
+            return { historico };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/historico-preco/:id",
+        {
+            schema: {
+                tags: ["HistoricoPreco"],
+                summary: "Remove um historico de preco",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe =
+                await db.historicoPreco.findUnique({
+                    where: { id },
+                });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem:
+                        "Historico de preco nao encontrado",
+                });
+            }
+
+            await db.historicoPreco.delete({
+                where: { id },
+            });
+
+            return reply.status(204).send();
+        },
+    );
 }
