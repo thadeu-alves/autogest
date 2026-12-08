@@ -5,6 +5,215 @@ import { ZodTypeProvider } from "fastify-type-provider-zod";
 
 export async function routes(app: FastifyInstance) {
     app.withTypeProvider<ZodTypeProvider>().get(
+        "/marca",
+        {
+            schema: {
+                tags: ["Marca"],
+                summary: "Lista as marcas",
+            },
+        },
+        async () => {
+            const marcas = await db.marca.findMany();
+
+            return { marcas };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/marca/:id",
+        {
+            schema: {
+                tags: ["Marca"],
+                summary: "Busca uma marca pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const marca = await db.marca.findUnique({
+                where: { id },
+            });
+
+            if (!marca) {
+                return reply.status(404).send({
+                    mensagem: "Marca nao encontrada",
+                });
+            }
+
+            return { marca };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/marca",
+        {
+            schema: {
+                tags: ["Marca"],
+                summary: "Cadastra uma marca",
+                body: z.object({
+                    nome: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o nome")
+                        .max(60),
+                    pais_origem: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o pais de origem")
+                        .max(60),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const marca = await db.marca.create({
+                data: body,
+            });
+
+            return { marca };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/marca/:id",
+        {
+            schema: {
+                tags: ["Marca"],
+                summary: "Atualiza uma marca",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        nome: z
+                            .string()
+                            .trim()
+                            .min(1, "Informe o nome")
+                            .max(60),
+                        pais_origem: z
+                            .string()
+                            .trim()
+                            .min(
+                                1,
+                                "Informe o pais de origem",
+                            )
+                            .max(60),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.marca.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Marca nao encontrada",
+                });
+            }
+
+            const marca = await db.marca.update({
+                where: { id },
+                data: body,
+            });
+
+            return { marca };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/marca/:id",
+        {
+            schema: {
+                tags: ["Marca"],
+                summary: "Remove uma marca",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.marca.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Marca nao encontrada",
+                });
+            }
+
+            await db.marca.delete({ where: { id } });
+
+            return reply.status(204).send();
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/modelo",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Lista os modelos",
+            },
+        },
+        async () => {
+            const modelos = await db.modelo.findMany();
+
+            return { modelos };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/modelo",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Cadastra um modelo",
+                body: z.object({
+                    id_marca: z.string(),
+                    nome: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o nome")
+                        .max(60),
+                    categoria: z.enum([
+                        "hatch",
+                        "sedan",
+                        "suv",
+                        "picape",
+                    ]),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const modelo = await db.modelo.create({
+                data: body,
+            });
+
+            return { modelo };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
         "/veiculo",
         {
             schema: {
@@ -57,54 +266,6 @@ export async function routes(app: FastifyInstance) {
             });
 
             return { veiculo };
-        },
-    );
-
-    app.withTypeProvider<ZodTypeProvider>().get(
-        "/modelo",
-        {
-            schema: {
-                tags: ["Modelo"],
-                summary: "Lista os modelos",
-            },
-        },
-        async () => {
-            const modelos = await db.modelo.findMany();
-
-            return { modelos };
-        },
-    );
-
-    app.withTypeProvider<ZodTypeProvider>().post(
-        "/modelo",
-        {
-            schema: {
-                tags: ["Modelo"],
-                summary: "Cadastra um modelo",
-                body: z.object({
-                    id_marca: z.string(),
-                    nome: z
-                        .string()
-                        .trim()
-                        .min(1, "Informe o nome")
-                        .max(60),
-                    categoria: z.enum([
-                        "hatch",
-                        "sedan",
-                        "suv",
-                        "picape",
-                    ]),
-                }),
-            },
-        },
-        async (request) => {
-            const body = request.body;
-
-            const modelo = await db.modelo.create({
-                data: body,
-            });
-
-            return { modelo };
         },
     );
 }
