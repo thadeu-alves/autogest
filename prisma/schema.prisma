@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+}
+
+// ===================== ENUMS =====================
+
+enum Categoria {
+  hatch
+  sedan
+  suv
+  picape
+}
+
+enum TipoVeiculo {
+  novo
+  seminovo
+}
+
+enum StatusVeiculo {
+  disponivel
+  vendido
+}
+
+enum FormaPagamento {
+  a_vista
+  financiado
+  consorcio
+}
+
+// ===================== MODELS =====================
+
+model Marca {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  nome        String @unique
+  pais_origem String
+
+  modelos Modelo[]
+
+  @@map("marca")
+}
+
+model Modelo {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  id_marca  String    @db.ObjectId
+  nome      String
+  categoria Categoria
+
+  marca    Marca     @relation(fields: [id_marca], references: [id], onDelete: Restrict)
+  veiculos Veiculo[]
+
+  @@unique([id_marca, nome])
+  @@map("modelo")
+}
+
+model Veiculo {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  id_modelo      String        @db.ObjectId
+  chassi         String        @unique
+  ano_fabricacao Int
+  cor            String
+  tipo           TipoVeiculo
+  quilometragem  Int           @default(0)
+  preco          Float
+  status         StatusVeiculo @default(disponivel)
+
+  modelo          Modelo           @relation(fields: [id_modelo], references: [id], onDelete: Restrict)
+  venda           Venda?
+  historicoPrecos HistoricoPreco[]
+
+  @@map("veiculo")
+}
+
+model Cliente {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome          String
+  cpf           String   @unique
+  telefone      String?
+  email         String?
+  data_cadastro DateTime @default(now())
+
+  vendas Venda[]
+
+  @@map("cliente")
+}
+
+model Vendedor {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome          String
+  cpf           String   @unique
+  data_admissao DateTime
+
+  vendas Venda[]
+
+  @@map("vendedor")
+}
+
+model Venda {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  id_veiculo      String         @unique @db.ObjectId
+  id_cliente      String         @db.ObjectId
+  id_vendedor     String         @db.ObjectId
+  data_venda      DateTime
+  valor_venda     Float
+  forma_pagamento FormaPagamento
+
+  veiculo  Veiculo  @relation(fields: [id_veiculo], references: [id], onDelete: Restrict)
+  cliente  Cliente  @relation(fields: [id_cliente], references: [id], onDelete: Restrict)
+  vendedor Vendedor @relation(fields: [id_vendedor], references: [id], onDelete: Restrict)
+
+  @@map("venda")
+}
+
+model HistoricoPreco {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  id_veiculo     String   @db.ObjectId
+  preco_anterior Float
+  preco_novo     Float
+  data_alteracao DateTime @default(now())
+
+  veiculo Veiculo @relation(fields: [id_veiculo], references: [id], onDelete: Restrict)
+
+  @@map("historico_preco")
+}

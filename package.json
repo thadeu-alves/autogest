@@ -1,0 +1,42 @@
+{
+    "name": "autogest",
+    "version": "1.0.0",
+    "main": "index.js",
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch server.ts",
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/thadeu-alves/autogest.git"
+    },
+    "author": "",
+    "license": "ISC",
+    "bugs": {
+        "url": "https://github.com/thadeu-alves/autogest/issues"
+    },
+    "homepage": "https://github.com/thadeu-alves/autogest#readme",
+    "description": "",
+    "dependencies": {
+        "@fastify/swagger": "^9.9.6",
+        "@fastify/swagger-ui": "^6.1.5",
+        "@fastify/type-provider-typebox": "^6.3.1",
+        "@prisma/adapter-pg": "^7.10.1",
+        "@prisma/client": "^7.10.1",
+        "dotenv": "^18.0.10",
+        "fastify": "^5.12.8",
+        "fastify-plugin": "^6.0.1",
+        "pg": "^8.23.1",
+        "typebox": "^1.4.8",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "^24.3.0",
+        "@types/pg": "^8.23.1",
+        "prisma": "^7.10.1",
+        "ts-node": "^10.9.2",
+        "tsx": "^4.20.3",
+        "typescript": "^5.8.3"
+    }
+}
