@@ -6,6 +6,12 @@ import { ZodTypeProvider } from "fastify-type-provider-zod";
 export async function routes(app: FastifyInstance) {
     app.withTypeProvider<ZodTypeProvider>().get(
         "/veiculo",
+        {
+            schema: {
+                tags: ["Veiculo"],
+                summary: "Lista os veiculos",
+            },
+        },
         async () => {
             const veiculos = await db.veiculo.findMany();
 
@@ -17,6 +23,8 @@ export async function routes(app: FastifyInstance) {
         "/veiculo",
         {
             schema: {
+                tags: ["Veiculo"],
+                summary: "Cadastra um veiculo",
                 body: z.object({
                     id_modelo: z.string(),
                     chassi: z
@@ -54,6 +62,12 @@ export async function routes(app: FastifyInstance) {
 
     app.withTypeProvider<ZodTypeProvider>().get(
         "/modelo",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Lista os modelos",
+            },
+        },
         async () => {
             const modelos = await db.modelo.findMany();
 
@@ -65,6 +79,8 @@ export async function routes(app: FastifyInstance) {
         "/modelo",
         {
             schema: {
+                tags: ["Modelo"],
+                summary: "Cadastra um modelo",
                 body: z.object({
                     id_marca: z.string(),
                     nome: z
