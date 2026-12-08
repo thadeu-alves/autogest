@@ -4,6 +4,15 @@ import { db } from "./prisma";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
 
 export async function routes(app: FastifyInstance) {
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/veiculo",
+        async () => {
+            const veiculos = await db.veiculo.findMany();
+
+            return { veiculos };
+        },
+    );
+
     app.withTypeProvider<ZodTypeProvider>().post(
         "/veiculo",
         {
