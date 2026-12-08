@@ -507,4 +507,177 @@ export async function routes(app: FastifyInstance) {
             return reply.status(204).send();
         },
     );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/cliente",
+        {
+            schema: {
+                tags: ["Cliente"],
+                summary: "Lista os clientes",
+            },
+        },
+        async () => {
+            const clientes = await db.cliente.findMany();
+
+            return { clientes };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/cliente/:id",
+        {
+            schema: {
+                tags: ["Cliente"],
+                summary: "Busca um cliente pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const cliente = await db.cliente.findUnique({
+                where: { id },
+            });
+
+            if (!cliente) {
+                return reply.status(404).send({
+                    mensagem: "Cliente nao encontrado",
+                });
+            }
+
+            return { cliente };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/cliente",
+        {
+            schema: {
+                tags: ["Cliente"],
+                summary: "Cadastra um cliente",
+                body: z.object({
+                    nome: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o nome")
+                        .max(60),
+                    cpf: z
+                        .string()
+                        .length(
+                            11,
+                            "O cpf deve ter 11 digitos",
+                        ),
+                    telefone: z
+                        .string()
+                        .trim()
+                        .min(10)
+                        .max(15)
+                        .optional(),
+                    email: z.email().optional(),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const cliente = await db.cliente.create({
+                data: body,
+            });
+
+            return { cliente };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/cliente/:id",
+        {
+            schema: {
+                tags: ["Cliente"],
+                summary: "Atualiza um cliente",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        nome: z
+                            .string()
+                            .trim()
+                            .min(1, "Informe o nome")
+                            .max(60),
+                        cpf: z
+                            .string()
+                            .length(
+                                11,
+                                "O cpf deve ter 11 digitos",
+                            ),
+                        telefone: z
+                            .string()
+                            .trim()
+                            .min(10)
+                            .max(15),
+                        email: z.email(),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.cliente.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Cliente nao encontrado",
+                });
+            }
+
+            const cliente = await db.cliente.update({
+                where: { id },
+                data: body,
+            });
+
+            return { cliente };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/cliente/:id",
+        {
+            schema: {
+                tags: ["Cliente"],
+                summary: "Remove um cliente",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.cliente.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Cliente nao encontrado",
+                });
+            }
+
+            await db.cliente.delete({ where: { id } });
+
+            return reply.status(204).send();
+        },
+    );
 }
