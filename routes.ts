@@ -680,4 +680,167 @@ export async function routes(app: FastifyInstance) {
             return reply.status(204).send();
         },
     );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/vendedor",
+        {
+            schema: {
+                tags: ["Vendedor"],
+                summary: "Lista os vendedores",
+            },
+        },
+        async () => {
+            const vendedores =
+                await db.vendedor.findMany();
+
+            return { vendedores };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/vendedor/:id",
+        {
+            schema: {
+                tags: ["Vendedor"],
+                summary: "Busca um vendedor pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const vendedor = await db.vendedor.findUnique({
+                where: { id },
+            });
+
+            if (!vendedor) {
+                return reply.status(404).send({
+                    mensagem: "Vendedor nao encontrado",
+                });
+            }
+
+            return { vendedor };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().post(
+        "/vendedor",
+        {
+            schema: {
+                tags: ["Vendedor"],
+                summary: "Cadastra um vendedor",
+                body: z.object({
+                    nome: z
+                        .string()
+                        .trim()
+                        .min(1, "Informe o nome")
+                        .max(60),
+                    cpf: z
+                        .string()
+                        .length(
+                            11,
+                            "O cpf deve ter 11 digitos",
+                        ),
+                    data_admissao: z.coerce.date(),
+                }),
+            },
+        },
+        async (request) => {
+            const body = request.body;
+
+            const vendedor = await db.vendedor.create({
+                data: body,
+            });
+
+            return { vendedor };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/vendedor/:id",
+        {
+            schema: {
+                tags: ["Vendedor"],
+                summary: "Atualiza um vendedor",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        nome: z
+                            .string()
+                            .trim()
+                            .min(1, "Informe o nome")
+                            .max(60),
+                        cpf: z
+                            .string()
+                            .length(
+                                11,
+                                "O cpf deve ter 11 digitos",
+                            ),
+                        data_admissao: z.coerce.date(),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.vendedor.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Vendedor nao encontrado",
+                });
+            }
+
+            const vendedor = await db.vendedor.update({
+                where: { id },
+                data: body,
+            });
+
+            return { vendedor };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/vendedor/:id",
+        {
+            schema: {
+                tags: ["Vendedor"],
+                summary: "Remove um vendedor",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.vendedor.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Vendedor nao encontrado",
+                });
+            }
+
+            await db.vendedor.delete({ where: { id } });
+
+            return reply.status(204).send();
+        },
+    );
 }
