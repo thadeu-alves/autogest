@@ -180,6 +180,36 @@ export async function routes(app: FastifyInstance) {
         },
     );
 
+    app.withTypeProvider<ZodTypeProvider>().get(
+        "/modelo/:id",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Busca um modelo pelo id",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const modelo = await db.modelo.findUnique({
+                where: { id },
+            });
+
+            if (!modelo) {
+                return reply.status(404).send({
+                    mensagem: "Modelo nao encontrado",
+                });
+            }
+
+            return { modelo };
+        },
+    );
+
     app.withTypeProvider<ZodTypeProvider>().post(
         "/modelo",
         {
@@ -210,6 +240,90 @@ export async function routes(app: FastifyInstance) {
             });
 
             return { modelo };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().put(
+        "/modelo/:id",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Atualiza um modelo",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+                body: z
+                    .object({
+                        id_marca: z.string(),
+                        nome: z
+                            .string()
+                            .trim()
+                            .min(1, "Informe o nome")
+                            .max(60),
+                        categoria: z.enum([
+                            "hatch",
+                            "sedan",
+                            "suv",
+                            "picape",
+                        ]),
+                    })
+                    .partial(),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+            const body = request.body;
+
+            const existe = await db.modelo.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Modelo nao encontrado",
+                });
+            }
+
+            const modelo = await db.modelo.update({
+                where: { id },
+                data: body,
+            });
+
+            return { modelo };
+        },
+    );
+
+    app.withTypeProvider<ZodTypeProvider>().delete(
+        "/modelo/:id",
+        {
+            schema: {
+                tags: ["Modelo"],
+                summary: "Remove um modelo",
+                params: z.object({
+                    id: z
+                        .string()
+                        .length(24, "Id invalido"),
+                }),
+            },
+        },
+        async (request, reply) => {
+            const { id } = request.params;
+
+            const existe = await db.modelo.findUnique({
+                where: { id },
+            });
+
+            if (!existe) {
+                return reply.status(404).send({
+                    mensagem: "Modelo nao encontrado",
+                });
+            }
+
+            await db.modelo.delete({ where: { id } });
+
+            return reply.status(204).send();
         },
     );
 
